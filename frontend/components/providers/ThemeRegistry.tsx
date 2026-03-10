@@ -27,7 +27,7 @@ export default function ThemeRegistry({ children }: { children: React.ReactNode 
   });
 
   return (
-    <ThemeProvider theme={theme} options={{ key: 'mui' }}>
+    <ThemeProvider theme={theme}>
       <CssBaseline />
       {children}
     </ThemeProvider>

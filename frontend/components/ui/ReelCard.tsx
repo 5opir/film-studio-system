@@ -2,6 +2,8 @@
 import ReactPlayer from 'react-player';
 import { useState } from 'react';
 
+const Player = ReactPlayer as any;
+
 interface Props {
   title: string;
   description: string;
@@ -22,19 +24,19 @@ export default function ReelCard({ title, description, videoUrl, company }: Prop
             </svg>
           </div>
         </div>
-        <img 
-          src="https://via.placeholder.com/640x360?text=Reel+Cover" 
-          alt="cover" 
+        <img
+          src="https://via.placeholder.com/640x360?text=Reel+Cover"
+          alt="cover"
           className="w-full h-full object-cover"
         />
       </div>
       {showPlayer && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center"
           onClick={() => setShowPlayer(false)}
         >
           <div className="max-w-4xl w-full p-4" onClick={e => e.stopPropagation()}>
-            <ReactPlayer url={videoUrl} width="100%" height="auto" controls playing />
+            <Player url={videoUrl} width="100%" height="auto" controls playing />
           </div>
         </div>
       )}

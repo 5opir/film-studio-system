@@ -13,6 +13,8 @@ export default function Dashboard() {
   const [user, setUser] = useState<{ _id: string; role: string } | null>(null);
   const [applications, setApplications] = useState<any[]>([]);
   const [notification, setNotification] = useState<string | null>(null);
+  const [producerSubTab, setProducerSubTab] = useState<'applications' | 'content'>('applications');
+  const [contentType, setContentType] = useState<'film' | 'reel'>('film');
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -46,7 +48,9 @@ export default function Dashboard() {
 
     fetchApplications();
 
-    return () => socket.disconnect();
+    return () => {
+      socket.disconnect();
+    };
   }, [router]);
 
   const fetchApplications = async () => {
@@ -115,6 +119,26 @@ export default function Dashboard() {
           </Alert>
         )}
 
+        {user?.role === 'producer' && (
+          <div className="mb-12">
+            <div className="flex justify-center gap-6 mb-8">
+              <button
+                onClick={() => setProducerSubTab('applications')}
+                className={`px-8 py-3 text-xl rounded-full transition ${producerSubTab === 'applications' ? 'bg-rose-600' : 'bg-zinc-900 hover:bg-zinc-800'}`}
+              >
+                Заявки
+              </button>
+              <button
+                onClick={() => setProducerSubTab('content')}
+                className={`px-8 py-3 text-xl rounded-full transition ${producerSubTab === 'content' ? 'bg-rose-600' : 'bg-zinc-900 hover:bg-zinc-800'}`}
+              >
+                Добавление контента
+              </button>
+            </div>
+          </div>
+        )}
+
+        {producerSubTab === 'applications' && (
         <div className="space-y-8">
           {applications.map((app) => (
             <div key={app._id} className="bg-zinc-900 p-6 rounded-2xl">
@@ -136,7 +160,7 @@ export default function Dashboard() {
               )}
               {user?.role === 'scriptwriter' && app.status === 'approved' && !app.script && (
                 <div className="mt-4">
-                  <button onClick={() => handleCreateScript(app._id, prompt('Содержание сценария:'))} className="px-4 py-2 bg-blue-600 rounded-lg">
+                  <button onClick={() => handleCreateScript(app._id, prompt('Содержание сценария:') || '')} className="px-4 py-2 bg-blue-600 rounded-lg">
                     Загрузить сценарий
                   </button>
                 </div>
@@ -144,7 +168,7 @@ export default function Dashboard() {
               {user?.role === 'customer' && app.script && !app.script.approved && (
                 <div className="mt-4">
                   <p>Сценарий: {app.script.content}</p>
-                  <button onClick={() => handleAddFeedback(app.script._id, prompt('Комментарий:'))} className="px-4 py-2 bg-yellow-600 rounded-lg mr-2">
+                  <button onClick={() => handleAddFeedback(app.script._id, prompt('Комментарий:') || '')} className="px-4 py-2 bg-yellow-600 rounded-lg mr-2">
                     Добавить отзыв
                   </button>
                   <button onClick={() => handleApproveScript(app.script._id)} className="px-4 py-2 bg-green-600 rounded-lg">
@@ -154,7 +178,7 @@ export default function Dashboard() {
               )}
               {user?.role === 'director' && app.script?.approved && !app.finalDeadlines && (
                 <div className="mt-4">
-                  <button onClick={() => handleUpdateFinal(app._id, prompt('Итоговые сроки:'), parseInt(prompt('Итоговый бюджет:')))} className="px-4 py-2 bg-purple-600 rounded-lg">
+                  <button onClick={() => handleUpdateFinal(app._id, prompt('Итоговые сроки:') || '', parseInt(prompt('Итоговый бюджет:') || '0'))} className="px-4 py-2 bg-purple-600 rounded-lg">
                     Установить сроки и бюджет
                   </button>
                 </div>
@@ -162,91 +186,184 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
+        )}
 
-        {user?.role === 'producer' && (
+        {user?.role === 'producer' && producerSubTab === 'content' && (
           <div className="mt-12 bg-zinc-900 p-8 rounded-2xl">
-            <h2 className="text-3xl font-bold mb-6">Добавить новый фильм</h2>
-            <Formik
-              initialValues={{
-                title: '',
-                description: '',
-                trailerUrl: '',
-                posterUrl: '',
-                type: 'Художественные',
-                fullVideoUrl: '',
-                credits: '',
-              }}
-              validationSchema={Yup.object({
-                title: Yup.string().required('Обязательно'),
-                description: Yup.string().required('Обязательно'),
-                trailerUrl: Yup.string().url('Неверный URL').required('Обязательно'),
-                posterUrl: Yup.string().url('Неверный URL'),
-                type: Yup.string().oneOf(['Художественные', 'Документальные']).required(),
-                fullVideoUrl: Yup.string().url('Неверный URL'),
-                credits: Yup.string(),
-              })}
-              onSubmit={async (values, { setSubmitting, resetForm }) => {
-                try {
-                  await api.post('/api/films', values);
-                  alert('Фильм добавлен!');
-                  resetForm();
-                  // Можно добавить fetchFilms, если есть список фильмов в дашборде
-                } catch (err) {
-                  console.error(err);
-                  alert('Ошибка добавления фильма');
-                }
-                setSubmitting(false);
-              }}
-            >
-              {({ isSubmitting }) => (
-                <Form className="space-y-6">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Название</label>
-                    <Field name="title" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="title" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Описание</label>
-                    <Field name="description" as="textarea" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="description" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">URL трейлера (Rutube)</label>
-                    <Field name="trailerUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="trailerUrl" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">URL постера</label>
-                    <Field name="posterUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="posterUrl" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Тип</label>
-                    <Field as="select" name="type" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl">
-                      <option value="Художественные">Художественные</option>
-                      <option value="Документальные">Документальные</option>
-                    </Field>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">URL полного видео (если доступно)</label>
-                    <Field name="fullVideoUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="fullVideoUrl" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Титры</label>
-                    <Field name="credits" as="textarea" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
-                    <ErrorMessage name="credits" component="p" className="text-rose-500 text-sm mt-1" />
-                  </div>
-                  <button 
-                    type="submit" 
-                    disabled={isSubmitting}
-                    className="w-full py-4 bg-rose-600 hover:bg-rose-700 rounded-xl font-semibold disabled:opacity-50"
-                  >
-                    Добавить фильм
-                  </button>
-                </Form>
-              )}
-            </Formik>
+            <div className="flex justify-center gap-4 mb-8">
+              <button
+                onClick={() => setContentType('film')}
+                className={`px-6 py-2 rounded-full transition ${contentType === 'film' ? 'bg-rose-600' : 'bg-zinc-800 hover:bg-zinc-700'}`}
+              >
+                Фильмы и сериалы
+              </button>
+              <button
+                onClick={() => setContentType('reel')}
+                className={`px-6 py-2 rounded-full transition ${contentType === 'reel' ? 'bg-rose-600' : 'bg-zinc-800 hover:bg-zinc-700'}`}
+              >
+                Реклама, клипы, Reels
+              </button>
+            </div>
+
+            {contentType === 'film' && (
+              <>
+                <h2 className="text-3xl font-bold mb-6">Добавить фильм/сериал</h2>
+                <Formik
+                  initialValues={{
+                    title: '',
+                    description: '',
+                    trailerUrl: '',
+                    posterUrl: '',
+                    type: 'Художественные',
+                    fullVideoUrl: '',
+                    credits: '',
+                  }}
+                  validationSchema={Yup.object({
+                    title: Yup.string().required('Обязательно'),
+                    description: Yup.string().required('Обязательно'),
+                    trailerUrl: Yup.string().url('Неверный URL').required('Обязательно'),
+                    posterUrl: Yup.string().url('Неверный URL'),
+                    type: Yup.string().oneOf(['Художественные', 'Документальные']).required(),
+                    fullVideoUrl: Yup.string().url('Неверный URL'),
+                    credits: Yup.string(),
+                  })}
+                  onSubmit={async (values, { setSubmitting, resetForm }) => {
+                    try {
+                      await api.post('/api/films', values);
+                      alert('Фильм добавлен!');
+                      resetForm();
+                    } catch (err) {
+                      console.error(err);
+                      alert('Ошибка добавления фильма');
+                    }
+                    setSubmitting(false);
+                  }}
+                >
+                  {({ isSubmitting }) => (
+                    <Form className="space-y-6">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Название</label>
+                        <Field name="title" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="title" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Описание</label>
+                        <Field name="description" as="textarea" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="description" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">URL трейлера (Rutube)</label>
+                        <Field name="trailerUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="trailerUrl" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">URL постера</label>
+                        <Field name="posterUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="posterUrl" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Тип</label>
+                        <Field as="select" name="type" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl">
+                          <option value="Художественные">Художественные</option>
+                          <option value="Документальные">Документальные</option>
+                        </Field>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">URL полного видео (если доступно)</label>
+                        <Field name="fullVideoUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="fullVideoUrl" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Титры</label>
+                        <Field name="credits" as="textarea" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="credits" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full py-4 bg-rose-600 hover:bg-rose-700 rounded-xl font-semibold disabled:opacity-50"
+                      >
+                        Добавить фильм
+                      </button>
+                    </Form>
+                  )}
+                </Formik>
+              </>
+            )}
+
+            {contentType === 'reel' && (
+              <>
+                <h2 className="text-3xl font-bold mb-6">Добавить рекламу / клип / Reels</h2>
+                <Formik
+                  initialValues={{
+                    title: '',
+                    description: '',
+                    videoUrl: '',
+                    company: '',
+                    type: 'Реклама',
+                  }}
+                  validationSchema={Yup.object({
+                    title: Yup.string().required('Обязательно'),
+                    description: Yup.string().required('Обязательно'),
+                    videoUrl: Yup.string().url('Неверный URL').required('Обязательно'),
+                    company: Yup.string().required('Обязательно'),
+                    type: Yup.string().oneOf(['Реклама', 'Имидж', 'Клип', 'Reels']).required(),
+                  })}
+                  onSubmit={async (values, { setSubmitting, resetForm }) => {
+                    try {
+                      await api.post('/api/reels', values);
+                      alert('Контент добавлен!');
+                      resetForm();
+                    } catch (err) {
+                      console.error(err);
+                      alert('Ошибка добавления контента');
+                    }
+                    setSubmitting(false);
+                  }}
+                >
+                  {({ isSubmitting }) => (
+                    <Form className="space-y-6">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Название</label>
+                        <Field name="title" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="title" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Описание</label>
+                        <Field name="description" as="textarea" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="description" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">URL видео (Rutube)</label>
+                        <Field name="videoUrl" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="videoUrl" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Компания / Исполнитель</label>
+                        <Field name="company" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl" />
+                        <ErrorMessage name="company" component="p" className="text-rose-500 text-sm mt-1" />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Тип контента</label>
+                        <Field as="select" name="type" className="w-full p-3 bg-zinc-800 border border-zinc-700 rounded-xl">
+                          <option value="Реклама">Реклама</option>
+                          <option value="Имидж">Имидж</option>
+                          <option value="Клип">Клип</option>
+                          <option value="Reels">Reels</option>
+                        </Field>
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full py-4 bg-rose-600 hover:bg-rose-700 rounded-xl font-semibold disabled:opacity-50"
+                      >
+                        Добавить контент
+                      </button>
+                    </Form>
+                  )}
+                </Formik>
+              </>
+            )}
           </div>
         )}
       </div>
