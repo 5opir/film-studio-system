@@ -1,8 +1,6 @@
 'use client';
-import ReactPlayer from 'react-player';
 import { useRouter } from 'next/navigation';
-
-const Player = ReactPlayer as any;
+import { convertToEmbedUrl } from '@/lib/utils';
 
 interface Props {
   _id: string;
@@ -13,16 +11,20 @@ interface Props {
 
 export default function FilmCard({ _id, title, description, trailerUrl }: Props) {
   const router = useRouter();
+  const embedUrl = convertToEmbedUrl(trailerUrl);
 
   return (
     <div className="bg-zinc-900 rounded-3xl overflow-hidden group">
       <div className="relative aspect-video bg-black">
-        <Player
-          url={trailerUrl}
+        <iframe
           width="100%"
           height="100%"
-          light
-          playing={false}
+          src={embedUrl}
+          title={title}
+          frameBorder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+          className="absolute inset-0"
         />
       </div>
       <div className="p-6">

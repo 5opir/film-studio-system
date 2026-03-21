@@ -1,13 +1,11 @@
 'use client';
-import ReactPlayer from 'react-player';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/components/ui/Navbar';
 import FloatingButton from '@/components/ui/FloatingButton';
 import RequestModal from '@/components/ui/RequestModal';
 import { useState, useEffect, use } from 'react';
 import api from '@/lib/api';
-
-const Player = ReactPlayer as any;
+import { convertToEmbedUrl } from '@/lib/utils';
 
 interface Film {
   _id: string;
@@ -63,6 +61,8 @@ export default function FilmPage({ params }: { params: Promise<{ id: string }> }
     );
   }
 
+  const videoUrl = convertToEmbedUrl(filmData.fullVideoUrl || filmData.trailerUrl);
+
   return (
     <div className="min-h-screen bg-zinc-950 text-white">
       <Navbar />
@@ -73,13 +73,15 @@ export default function FilmPage({ params }: { params: Promise<{ id: string }> }
         <h1 className="text-5xl font-bold mb-8">{filmData.title}</h1>
 
         <div className="aspect-video mb-8 bg-black rounded-2xl overflow-hidden">
-          {filmData.fullVideoUrl || filmData.trailerUrl ? (
-            <Player
+          {videoUrl ? (
+            <iframe
               width="100%"
               height="100%"
-              url={filmData.fullVideoUrl || filmData.trailerUrl}
-              light
-              playing={false}
+              src={videoUrl}
+              title={filmData.title}
+              frameBorder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
             />
           ) : (
             <div className="flex items-center justify-center h-full text-zinc-500">
